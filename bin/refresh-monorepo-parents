@@ -1,0 +1,63 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+// Refreshes resources/monorepo-parents.json from the `replace: self.version` entries of the listed
+// monorepos. Usage: bin/refresh-monorepo-parents [parent ...]. With no arguments it refreshes the
+// parents in the file, and it adds each parent that you name.
+//
+// See Lockrot\Data\Repository\MonorepoParents for what the lists decide.
+require __DIR__.'/../vendor/autoload.php';
+
+use Composer\Factory;
+use Composer\IO\NullIO;
+use Composer\Package\BasePackage;
+use Composer\Repository\ComposerRepository;
+use Lockrot\Json\JsonReader;
+
+$path = __DIR__.'/../resources/monorepo-parents.json';
+$document = JsonReader::readObject($path);
+$existing = \is_array($document['parents'] ?? null) ? $document['parents'] : [];
+// The order of the file stays and a new parent goes last, so a refresh that adds nothing rewrites
+// nothing and the diff of a routine run shows only the replace lists.
+$parents = array_values(array_unique(array_merge(array_keys($existing), \array_slice($argv, 1))));
+
+$io = new NullIO();
+$composer = Factory::create($io, [], true);
+$repositories = $composer->getRepositoryManager()->getRepositories();
+
+$replaces = [];
+foreach ($parents as $parent) {
+    $names = [];
+    foreach ($repositories as $repository) {
+        if (!$repository instanceof ComposerRepository) {
+            continue;
+        }
+        $result = $repository->loadPackages([$parent => null], ['stable' => BasePackage::STABILITY_STABLE], []);
+        foreach ($result['packages'] as $version) {
+            if ($version->getName() !== $parent) {
+                continue;
+            }
+            foreach ($version->getReplaces() as $link) {
+                if ($link->getPrettyConstraint() === 'self.version') {
+                    $names[$link->getTarget()] = true;
+                }
+            }
+        }
+        if ($names !== []) {
+            break;
+        }
+    }
+    if ($names === []) {
+        fwrite(STDERR, "no replace: self.version entries for {$parent}\n");
+        exit(1);
+    }
+    $names = array_keys($names);
+    sort($names);
+    $replaces[$parent] = $names;
+    fwrite(STDERR, \sprintf("%s replaces %d packages\n", $parent, \count($names)));
+}
+
+$document['parents'] = $replaces;
+file_put_contents($path, json_encode($document, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE)."\n");
+fwrite(STDERR, "written to resources/monorepo-parents.json\n");

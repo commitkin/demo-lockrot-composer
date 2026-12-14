@@ -1,0 +1,291 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Composer's SAPI guard of bin/composer. Box's requirement checker stops the archive first, but
+// nothing stops the source script: on a web SAPI with register_argc_argv=On, a query string sets the
+// command line.
+if (\PHP_SAPI !== 'cli' && \PHP_SAPI !== 'phpdbg') {
+    if ((bool) \ini_get('register_argc_argv')) {
+        echo 'lockrot cannot run safely on a non-CLI SAPI with register_argc_argv=On. Aborting.'.\PHP_EOL;
+        exit(1);
+    }
+
+    echo 'Warning: run lockrot with the CLI version of PHP, not the '.\PHP_SAPI.' SAPI'.\PHP_EOL;
+}
+
+// The floor of composer.json and of build/phar/composer.json: an older PHP prints one line instead
+// of a parse error, as the PHAR does.
+if (\PHP_VERSION_ID < 70400) {
+    fwrite(\STDERR, "lockrot requires PHP 7.4 or newer\n");
+    exit(2);
+}
+
+foreach ([
+    __DIR__.'/../vendor/autoload.php',
+    __DIR__.'/../../../autoload.php',
+    __DIR__.'/../build/phar/vendor/autoload.php',
+] as $autoload) {
+    if (is_file($autoload)) {
+        require $autoload;
+        break;
+    }
+}
+
+if (!class_exists(\Composer\Console\Application::class)) {
+    fwrite(\STDERR, "composer/composer is not installed; run composer install in build/phar\n");
+    exit(2);
+}
+
+// The floor of LockrotPlugin. The source script runs on the host project's composer/composer, which
+// can be older, and then a Composer method that lockrot calls is a fatal error. A source checkout of
+// Composer reports its branch, such as `2.10-dev+source`, so only the minor counts.
+preg_match('/^\d+\.\d+/', \Composer\Composer::getVersion(), $lockrotComposerMinor);
+if (version_compare($lockrotComposerMinor[0] ?? '0', '2.10', '<')) {
+    fwrite(\STDERR, 'lockrot requires Composer 2.10 or newer, not '.\Composer\Composer::getVersion()."\n");
+    exit(1);
+}
+unset($lockrotComposerMinor);
+
+// The process setup of Composer's bin/composer, which the plugin path inherits from `composer`. The
+// restart without Xdebug follows Composer's switch: COMPOSER_ALLOW_XDEBUG=1 keeps Xdebug. Omitted:
+// the PHP check (the floor check covers it), the HHVM and iconv checks (Box's requirement checker
+// covers them in the archive), the opcache-preload hint (cosmetic), COMPOSER_BINARY (lockrot runs no scripts), and
+// error_reporting with ErrorHandler (Application::doRun() registers the handler). Without the
+// memory_limit step, the PHAR runs out of memory on a large lock at the default limit of PHP.
+setlocale(\LC_ALL, 'C');
+(new \Composer\XdebugHandler\XdebugHandler('Composer'))->check();
+putenv('COMPOSER_DISABLE_XDEBUG_WARN=1');
+
+// Before doRun() registers its handler, and for a fatal error, PHP's CLI default writes errors to
+// stdout, where they corrupt --format=json.
+if (\PHP_SAPI === 'cli') {
+    $lockrotLogsToSapiDefault = '' === \ini_get('error_log') && (bool) \ini_get('log_errors');
+    @ini_set('display_errors', $lockrotLogsToSapiDefault ? '0' : 'stderr');
+    unset($lockrotLogsToSapiDefault);
+}
+
+$lockrotMemoryLimit = getenv('COMPOSER_MEMORY_LIMIT');
+if (\is_string($lockrotMemoryLimit) && $lockrotMemoryLimit !== '') {
+    @ini_set('memory_limit', $lockrotMemoryLimit);
+} else {
+    $lockrotMemoryInBytes = static function (string $value): int {
+        $multipliers = ['g' => 1024 * 1024 * 1024, 'm' => 1024 * 1024, 'k' => 1024];
+        $unit = strtolower(substr($value, -1, 1));
+
+        return (int) $value * ($multipliers[$unit] ?? 1);
+    };
+    $lockrotCurrentLimit = trim((string) \ini_get('memory_limit'));
+    if ($lockrotCurrentLimit !== '-1' && $lockrotMemoryInBytes($lockrotCurrentLimit) < 1024 * 1024 * 1536) {
+        @ini_set('memory_limit', '1536M');
+    }
+    unset($lockrotMemoryInBytes, $lockrotCurrentLimit);
+}
+unset($lockrotMemoryLimit);
+
+// PHP mangles environment variables with Unicode characters in $_SERVER on Windows:
+// https://github.com/php/php-src/issues/7896
+if ((\PHP_VERSION_ID < 80016 || (\PHP_VERSION_ID >= 80100 && \PHP_VERSION_ID < 80103)) && \Composer\Util\Platform::isWindows()) {
+    foreach ($_SERVER as $lockrotServerVar => $lockrotServerVal) {
+        if (($lockrotServerVal = getenv($lockrotServerVar)) !== false) {
+            $_SERVER[$lockrotServerVar] = $lockrotServerVal;
+        }
+    }
+    unset($lockrotServerVar, $lockrotServerVal);
+}
+
+// The inspected project's Composer plugins are third-party code that lockrot never needs. Composer
+// reads $_SERVER['argv'] itself (Application::run() builds its own ArgvInput), so this code adds
+// --no-plugins there.
+$lockrotArgv = $_SERVER['argv'] ?? [];
+if (\is_array($lockrotArgv) && !\in_array('--no-plugins', $lockrotArgv, true)) {
+    array_splice($lockrotArgv, 1, 0, ['--no-plugins']);
+    $_SERVER['argv'] = $lockrotArgv;
+    $_SERVER['argc'] = \count($lockrotArgv);
+}
+unset($lockrotArgv);
+
+// `lockrot.phar --version` prints one line about lockrot. Composer's getLongVersion() appends its
+// own release date, and its doRun() adds a PHP-version line and a "diagnose" hint after the version.
+$application = new class () extends \Composer\Console\Application {
+    /**
+     * Only primary names: aliases (`rot`, `selfupdate`) travel with their command. `list` stays: its
+     * output is how a user finds `self-update`.
+     */
+    private const KEEP = ['lockrot', 'self-update', 'help', 'list', 'completion', '_complete'];
+
+    private bool $manifestHidden = false;
+
+    /** @var string|false the caller's own COMPOSER value, false when it was unset */
+    private $previousComposerEnv = false;
+
+    /**
+     * This method filters the commands and does not hide them: a single-command application has no
+     * command names, and in it `lockrot.phar self-update` is unreachable. `lockrot.phar update`
+     * must never run a Composer update on the inspected project, so the method drops every Composer
+     * project command. It drops Composer's `self-update`, which frees it and its `selfupdate` alias
+     * for lockrot's own command.
+     *
+     * @return list<\Symfony\Component\Console\Command\Command>
+     */
+    protected function getDefaultCommands(): array
+    {
+        $commands = [];
+        foreach (parent::getDefaultCommands() as $command) {
+            if (\in_array((string) $command->getName(), self::KEEP, true)) {
+                $commands[] = $command;
+            }
+        }
+        $commands[] = new \Lockrot\Composer\LockrotCommand();
+        $commands[] = new \Lockrot\Composer\SelfUpdateCommand(null, null, null, self::releaseUrlOverride(), self::releaseKeyOverride());
+
+        return $commands;
+    }
+
+    /**
+     * Every registration passes the allowlist: Composer's doRun() turns each `scripts` entry of the
+     * inspected project into a command. This class declares addCommand(), so Composer calls it on
+     * every symfony/console version, and add() forwards to it.
+     */
+    public function add(\Symfony\Component\Console\Command\Command $command): ?\Symfony\Component\Console\Command\Command
+    {
+        return $this->addCommand($command);
+    }
+
+    public function addCommand(\Symfony\Component\Console\Command\Command $command): ?\Symfony\Component\Console\Command\Command
+    {
+        if (!\in_array((string) $command->getName(), self::KEEP, true)) {
+            return null;
+        }
+
+        // Keep this check on the parent class: before symfony/console 7.4 the parent has no
+        // addCommand(), and on 7.4 the parent add() calls addCommand() again without end.
+        return method_exists(\Composer\Console\Application::class, 'addCommand')
+            ? parent::addCommand($command)
+            : parent::add($command);
+    }
+
+    /**
+     * Where `self-update` reads the release list, so an end-to-end test can point a real PHAR at a
+     * local server. Empty or unset means GitHub.
+     */
+    private static function releaseUrlOverride(): ?string
+    {
+        $url = \Composer\Util\Platform::getEnv('LOCKROT_RELEASE_URL');
+
+        return \is_string($url) && $url !== '' ? $url : null;
+    }
+
+    /**
+     * The path to a PEM file with the public key that `self-update` verifies releases against. An
+     * end-to-end test uses it to sign its local releases with a key of its own. Empty or unset means
+     * the key built into this archive ({@see \Lockrot\SelfUpdate\ReleaseKey}).
+     *
+     * The code reads the file when `self-update` needs the key, not in this factory, which every
+     * command uses. An unreadable path must fail `self-update` through its own error channel, not
+     * `lockrot -d project`.
+     */
+    private static function releaseKeyOverride(): ?\Lockrot\SelfUpdate\SignatureVerifierInterface
+    {
+        $path = \Composer\Util\Platform::getEnv('LOCKROT_RELEASE_KEY');
+        if (!\is_string($path) || $path === '') {
+            return null;
+        }
+
+        return new class ($path) implements \Lockrot\SelfUpdate\SignatureVerifierInterface {
+            private string $path;
+
+            public function __construct(string $path)
+            {
+                $this->path = $path;
+            }
+
+            public function verify(string $archive, string $signatureFile, string $signatureUrl): void
+            {
+                $this->verifier()->verify($archive, $signatureFile, $signatureUrl);
+            }
+
+            public function keyFingerprint(): string
+            {
+                return $this->verifier()->keyFingerprint();
+            }
+
+            private function verifier(): \Lockrot\SelfUpdate\ReleaseSignatureVerifier
+            {
+                $pem = @file_get_contents($this->path);
+                if ($pem === false) {
+                    throw new \Lockrot\Exception\ConfigException('LOCKROT_RELEASE_KEY names an unreadable file: '.$this->path);
+                }
+
+                return new \Lockrot\SelfUpdate\ReleaseSignatureVerifier($pem);
+            }
+        };
+    }
+
+    public function getLongVersion(): string
+    {
+        return 'lockrot '.\Lockrot\Version::STRING;
+    }
+
+    /**
+     * Composer's doRun() preamble reads the inspected project's composer.json. It also loads the
+     * project's autoloader for each `scripts` entry that looks like a class name, which runs the
+     * project's code even with `--no-plugins`. Both steps need `is_file()` on the file that
+     * COMPOSER names: the null device makes it false, while `file_exists()` stays true and keeps the
+     * "no composer.json" walk-up quiet. doRunCommand() restores COMPOSER, so the command reads the
+     * project and its repositories. The finally restores it where no command runs.
+     */
+    public function doRun(\Symfony\Component\Console\Input\InputInterface $input, \Symfony\Component\Console\Output\OutputInterface $output): int
+    {
+        if ($input->hasParameterOption(['--version', '-V'], true)) {
+            $output->writeln($this->getLongVersion());
+
+            return 0;
+        }
+
+        $this->hideProjectManifest();
+
+        try {
+            return parent::doRun($input, $output);
+        } finally {
+            $this->revealProjectManifest();
+        }
+    }
+
+    protected function doRunCommand(\Symfony\Component\Console\Command\Command $command, \Symfony\Component\Console\Input\InputInterface $input, \Symfony\Component\Console\Output\OutputInterface $output): int
+    {
+        $this->revealProjectManifest();
+
+        return parent::doRunCommand($command, $input, $output);
+    }
+
+    private function hideProjectManifest(): void
+    {
+        if ($this->manifestHidden) {
+            return;
+        }
+        $this->previousComposerEnv = \Composer\Util\Platform::getEnv('COMPOSER');
+        $this->manifestHidden = true;
+        \Composer\Util\Platform::putEnv('COMPOSER', \Composer\Util\Platform::isWindows() ? 'nul' : '/dev/null');
+    }
+
+    private function revealProjectManifest(): void
+    {
+        if (!$this->manifestHidden) {
+            return;
+        }
+        $this->manifestHidden = false;
+        if ($this->previousComposerEnv === false) {
+            \Composer\Util\Platform::clearEnv('COMPOSER');
+        } else {
+            \Composer\Util\Platform::putEnv('COMPOSER', $this->previousComposerEnv);
+        }
+    }
+};
+$application->setName('lockrot');
+$application->setVersion(\Lockrot\Version::STRING);
+// `lockrot` runs when no command is named, so `lockrot.phar -d project` works, and `self-update`,
+// `list` and `help` stay reachable by name.
+$application->setDefaultCommand('lockrot', false);
+exit($application->run());
