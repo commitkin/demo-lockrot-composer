@@ -1,0 +1,33 @@
+Commitkin demo https://github.com/commitkin/demo-composer/pull/1
+Production App 2043789 https://github.com/commitkin/demo-composer/pull/1/checks?check_run_id=151633220120
+Consumer commitkin/demo-lockrot-composer 2bd989887783d7ea7e3783e86771e6fe60ad5bc3
+lockrot c785b0f8f8fab4af1a90f82c043af960e8f4a237 (0.14 integration branch)
+vendor/bin/phpunit --filter testAnUpdateInstallsTheNewestReleaseThatTheConstraintAdmitsAndItsNewDependencyByName tests/Unit/Solver/ComposerSolverTest.php
+Linux x86-64, offline test containers, Composer CLI 2.11.3
+Reconstructed root lock. 74 other dependencies frozen. One original test of the exact plan for acme/lib 1.2.0 and acme/zeta 1.0.0.
+
+Separate local control using Commitkin's PHP adapter in composer:2.11.3 on linux/amd64.
+Rebuilt the proposed merge fdcae3962e41831b9543f89dc62a1a0813316924 from its GitHub tarball.
+The ZIP SHA-256 and dependency fingerprint below match both production candidate attempts.
+Only src/Solver/SolverInputs.php and src/Solver/PolicyRemovals.php came from lockrot a6b73d6b59a68743069bb0328d857c6ae2027cca.
+ComposerSolver, its exception handling and the original test stayed unchanged.
+Installed package and PHPUnit output
+
+COMMITKIN_PACKAGE {"artifact":"f4f80ae295bfd15a52f9191802f2f376a516536c1fd0ef761a2e0aa98a2f90f0","installed":"f4f80ae295bfd15a52f9191802f2f376a516536c1fd0ef761a2e0aa98a2f90f0","selected_version":"2.10.3","dependencies":"c757ef9a1f37231b38385c315fc706296f02104fd3c9cea68d50948d8f2d58d6"}
+COMMITKIN_TEST_START
+| PHPUnit 11.5.58 by Sebastian Bergmann and contributors.
+|
+| Runtime:       PHP 8.5.13
+| Configuration: /work/phpunit.xml
+|
+| .                                                                   1 / 1 (100%)
+|
+| Time: 00:00.066, Memory: 12.00 MB
+|
+| OK (1 test, 2 assertions)
+| Library composer/composer label=2.10.3 reference=f4f80ae295bfd15a52f9191802f2f376a516536c
+| /work/vendor/composer/composer/src/Composer/DependencyResolver/Pool.php sha256=31f5c096e2fcfa428bcc695cf1db1e8a601b752a66f3f26d38982ad6b17ec918
+| /work/src/Solver/SolverInputs.php sha256=686b7dbd0d4a9523ac03141fb03659623f8ddb537f062368c89b5b6e1337d83c
+| /work/tests/Unit/Solver/ComposerSolverTest.php sha256=95749a0f30542795cc9a3de78755267a43f474931532d050196a9ae38347b0e8
+| Library runtime version 2.11.999-dev+source
+COMMITKIN_RESULTS {"passed":1,"failures":[]}

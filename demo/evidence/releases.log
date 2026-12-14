@@ -1,0 +1,87 @@
+Commitkin demo https://github.com/commitkin/demo-composer/pull/1
+Production App 2043789 https://github.com/commitkin/demo-composer/pull/1/checks?check_run_id=151633220120
+Consumer commitkin/demo-lockrot-composer 2bd989887783d7ea7e3783e86771e6fe60ad5bc3
+lockrot c785b0f8f8fab4af1a90f82c043af960e8f4a237 (0.14 integration branch)
+vendor/bin/phpunit --filter testAnUpdateInstallsTheNewestReleaseThatTheConstraintAdmitsAndItsNewDependencyByName tests/Unit/Solver/ComposerSolverTest.php
+Linux x86-64, offline test containers, Composer CLI 2.11.3
+Reconstructed root lock. 74 other dependencies frozen. One original test of the exact plan for acme/lib 1.2.0 and acme/zeta 1.0.0.
+
+Separate local checks of published GitHub distribution ZIPs. A targeted update changed only composer/composer.
+All installed files in the library matched their ZIP. Both 2.11.0 attempts used the same release ZIP.
+2.10.3 SHA-256 f66e0519d068dc7e365bf7906e7b1d6480ea77c52cd6e42d5b345646e36d230f
+2.11.0 SHA-256 1ca93161096b5d749f289bef3a617342fbd0c993fc289e854eeb606020f88f55
+
+2.10.3
+Composer could not detect the root package (somework/lockrot) version, defaulting to '1.0.0'. See https://getcomposer.org/root-version
+PHP version 8.5.13 (/usr/local/bin/php)
+Run the "diagnose" command to get more detailed diagnostics output.
+Composer version 2.11.3 2026-11-24 10:14:18
+PHPUnit 11.5.58 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.5.13
+Configuration: /work/v210/phpunit.xml
+
+.                                                                   1 / 1 (100%)
+
+Time: 00:00.308, Memory: 12.00 MB
+
+OK (1 test, 2 assertions)
+Library composer/composer label=2.10.3 reference=f0de0bf90226853b841672f086d8b58b02332504
+/work/v210/vendor/composer/composer/src/Composer/DependencyResolver/Pool.php sha256=8bcfba313e2006021dd5cc811d06eff3ee87ddb4ab393643b42eea57adb3dc7b
+/work/v210/src/Solver/SolverInputs.php sha256=7100452aafecffa8b123a6615b97dc378afcb1f262ba546d2f467f08cba28c54
+/work/v210/tests/Unit/Solver/ComposerSolverTest.php sha256=95749a0f30542795cc9a3de78755267a43f474931532d050196a9ae38347b0e8
+Library runtime version 2.10.3
+
+2.11.0
+Composer could not detect the root package (somework/lockrot) version, defaulting to '1.0.0'. See https://getcomposer.org/root-version
+Composer version 2.11.3 2026-11-24 10:14:18
+PHP version 8.5.13 (/usr/local/bin/php)
+Run the "diagnose" command to get more detailed diagnostics output.
+PHPUnit 11.5.58 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.5.13
+Configuration: /work/v211/phpunit.xml
+
+E                                                                   1 / 1 (100%)
+
+Time: 00:00.165, Memory: 12.00 MB
+
+There was 1 error:
+
+1) Lockrot\Tests\Unit\Solver\ComposerSolverTest::testAnUpdateInstallsTheNewestReleaseThatTheConstraintAdmitsAndItsNewDependencyByName
+Error: Call to undefined method Composer\DependencyResolver\Pool::getAllSecurityRemovedPackageVersions()
+
+/work/v211/src/Solver/SolverInputs.php:33
+/work/v211/src/Solver/ComposerSolver.php:243
+/work/v211/src/Solver/ComposerSolver.php:162
+/work/v211/src/Solver/ComposerSolver.php:141
+/work/v211/tests/Unit/Solver/ComposerSolverTest.php:34
+
+ERRORS!
+Tests: 1, Assertions: 1, Errors: 1.
+Library composer/composer label=2.11.0 reference=e52c65bed1de6aa272cdde4b7725ca6653d7b06a
+/work/v211/vendor/composer/composer/src/Composer/DependencyResolver/Pool.php sha256=31f5c096e2fcfa428bcc695cf1db1e8a601b752a66f3f26d38982ad6b17ec918
+/work/v211/src/Solver/SolverInputs.php sha256=7100452aafecffa8b123a6615b97dc378afcb1f262ba546d2f467f08cba28c54
+/work/v211/tests/Unit/Solver/ComposerSolverTest.php sha256=95749a0f30542795cc9a3de78755267a43f474931532d050196a9ae38347b0e8
+Library runtime version 2.11.0
+
+2.11.0 with the two-file #151 control
+Composer could not detect the root package (somework/lockrot) version, defaulting to '1.0.0'. See https://getcomposer.org/root-version
+Composer version 2.11.3 2026-11-24 10:14:18
+PHP version 8.5.13 (/usr/local/bin/php)
+Run the "diagnose" command to get more detailed diagnostics output.
+PHPUnit 11.5.58 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.5.13
+Configuration: /work/v211fix/phpunit.xml
+
+.                                                                   1 / 1 (100%)
+
+Time: 00:00.262, Memory: 12.00 MB
+
+OK (1 test, 2 assertions)
+Library composer/composer label=2.11.0 reference=e52c65bed1de6aa272cdde4b7725ca6653d7b06a
+/work/v211fix/vendor/composer/composer/src/Composer/DependencyResolver/Pool.php sha256=31f5c096e2fcfa428bcc695cf1db1e8a601b752a66f3f26d38982ad6b17ec918
+/work/v211fix/src/Solver/SolverInputs.php sha256=686b7dbd0d4a9523ac03141fb03659623f8ddb537f062368c89b5b6e1337d83c
+/work/v211fix/tests/Unit/Solver/ComposerSolverTest.php sha256=95749a0f30542795cc9a3de78755267a43f474931532d050196a9ae38347b0e8
+Library runtime version 2.11.0

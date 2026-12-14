@@ -1,0 +1,99 @@
+Commitkin demo https://github.com/commitkin/demo-composer/pull/1
+Production App 2043789 https://github.com/commitkin/demo-composer/pull/1/checks?check_run_id=151633220120
+Consumer commitkin/demo-lockrot-composer 2bd989887783d7ea7e3783e86771e6fe60ad5bc3
+lockrot c785b0f8f8fab4af1a90f82c043af960e8f4a237 (0.14 integration branch)
+vendor/bin/phpunit --filter testAnUpdateInstallsTheNewestReleaseThatTheConstraintAdmitsAndItsNewDependencyByName tests/Unit/Solver/ComposerSolverTest.php
+Linux x86-64, offline test containers, Composer CLI 2.11.3
+Reconstructed root lock. 74 other dependencies frozen. One original test of the exact plan for acme/lib 1.2.0 and acme/zeta 1.0.0.
+
+Workflow https://github.com/commitkin/demo-lockrot-composer/actions/runs/49283836620
+Commitkin execution 01a2747a-326f-726c-a226-1d2f75d20634
+Base 07128d09934e452f51f6385606675393960df351 from Composer dfda78af1ece6a86d32e728d70697f1e3ae2fedf
+Head d952b2af4998af27d50729042bd77091e917d5e6 from Composer 8d71acb56192556908a3bce3409aa5ca9a66b6b7
+Proposed merge fdcae3962e41831b9543f89dc62a1a0813316924 (same tree as head)
+Both source ZIPs use the lock label 2.10.3. Each installed file was checked against the archive.
+Excerpts from Run downstream tests. Step prefixes, timestamps and installation chatter omitted.
+
+Base
+COMMITKIN_PACKAGE {"artifact":"9c52048c7a7dfb67af2e70d993a6761b90856813e277d5486828fba1c21c31e4","installed":"9c52048c7a7dfb67af2e70d993a6761b90856813e277d5486828fba1c21c31e4","selected_version":"2.10.3","dependencies":"c757ef9a1f37231b38385c315fc706296f02104fd3c9cea68d50948d8f2d58d6"}
+COMMITKIN_TEST_START
+| PHPUnit 11.5.58 by Sebastian Bergmann and contributors.
+|
+| Runtime:       PHP 8.5.13
+| Configuration: /work/phpunit.xml
+|
+| .                                                                   1 / 1 (100%)
+|
+| Time: 00:00.021, Memory: 12.00 MB
+|
+| OK (1 test, 2 assertions)
+| Library composer/composer label=2.10.3 reference=9c52048c7a7dfb67af2e70d993a6761b90856813
+| /work/vendor/composer/composer/src/Composer/DependencyResolver/Pool.php sha256=559c1a4ebb689a66b13184bd3c59a7e443f2a0a9f14a398d0d5a3a7e7d3d998a
+| /work/src/Solver/SolverInputs.php sha256=7100452aafecffa8b123a6615b97dc378afcb1f262ba546d2f467f08cba28c54
+| /work/tests/Unit/Solver/ComposerSolverTest.php sha256=95749a0f30542795cc9a3de78755267a43f474931532d050196a9ae38347b0e8
+| Library runtime version 2.11.999-dev+source
+COMMITKIN_RESULTS {"passed":1,"failures":[]}
+
+Proposed merge
+COMMITKIN_PACKAGE {"artifact":"f4f80ae295bfd15a52f9191802f2f376a516536c1fd0ef761a2e0aa98a2f90f0","installed":"f4f80ae295bfd15a52f9191802f2f376a516536c1fd0ef761a2e0aa98a2f90f0","selected_version":"2.10.3","dependencies":"c757ef9a1f37231b38385c315fc706296f02104fd3c9cea68d50948d8f2d58d6"}
+COMMITKIN_TEST_START
+| PHPUnit 11.5.58 by Sebastian Bergmann and contributors.
+|
+| Runtime:       PHP 8.5.13
+| Configuration: /work/phpunit.xml
+|
+| E                                                                   1 / 1 (100%)
+|
+| Time: 00:00.020, Memory: 12.00 MB
+|
+| There was 1 error:
+|
+| 1) Lockrot\Tests\Unit\Solver\ComposerSolverTest::testAnUpdateInstallsTheNewestReleaseThatTheConstraintAdmitsAndItsNewDependencyByName
+| Error: Call to undefined method Composer\DependencyResolver\Pool::getAllSecurityRemovedPackageVersions()
+|
+| /work/src/Solver/SolverInputs.php:33
+| /work/src/Solver/ComposerSolver.php:243
+| /work/src/Solver/ComposerSolver.php:162
+| /work/src/Solver/ComposerSolver.php:141
+| /work/tests/Unit/Solver/ComposerSolverTest.php:34
+|
+| ERRORS!
+| Tests: 1, Assertions: 1, Errors: 1.
+| Library composer/composer label=2.10.3 reference=f4f80ae295bfd15a52f9191802f2f376a516536c
+| /work/vendor/composer/composer/src/Composer/DependencyResolver/Pool.php sha256=31f5c096e2fcfa428bcc695cf1db1e8a601b752a66f3f26d38982ad6b17ec918
+| /work/src/Solver/SolverInputs.php sha256=7100452aafecffa8b123a6615b97dc378afcb1f262ba546d2f467f08cba28c54
+| /work/tests/Unit/Solver/ComposerSolverTest.php sha256=95749a0f30542795cc9a3de78755267a43f474931532d050196a9ae38347b0e8
+| Library runtime version 2.11.999-dev+source
+COMMITKIN_RESULTS {"passed":0,"failures":["Lockrot\\Tests\\Unit\\Solver\\ComposerSolverTest::testAnUpdateInstallsTheNewestReleaseThatTheConstraintAdmitsAndItsNewDependencyByName Lockrot\\Tests\\Unit\\Solver\\ComposerSolverTest::testAnUpdateInstallsTheNewestReleaseThatTheConstraintAdmitsAndItsNewDependencyByName\nError: Call to undefined method Composer\\DependencyResolver\\Pool::getAllSecurityRemovedPackageVersions()\n\n\/work\/src\/Solver\/SolverInputs.php:33\n\/work\/src\/Solver\/ComposerSolver.php:243\n\/work\/src\/Solver\/ComposerSolver.php:162\n\/work\/src\/Solver\/ComposerSolver.php:141\n\/work\/tests\/Unit\/Solver\/ComposerSolverTest.php:34"]}
+
+Proposed merge, fresh retry
+COMMITKIN_PACKAGE {"artifact":"f4f80ae295bfd15a52f9191802f2f376a516536c1fd0ef761a2e0aa98a2f90f0","installed":"f4f80ae295bfd15a52f9191802f2f376a516536c1fd0ef761a2e0aa98a2f90f0","selected_version":"2.10.3","dependencies":"c757ef9a1f37231b38385c315fc706296f02104fd3c9cea68d50948d8f2d58d6"}
+COMMITKIN_TEST_START
+| PHPUnit 11.5.58 by Sebastian Bergmann and contributors.
+|
+| Runtime:       PHP 8.5.13
+| Configuration: /work/phpunit.xml
+|
+| E                                                                   1 / 1 (100%)
+|
+| Time: 00:00.019, Memory: 12.00 MB
+|
+| There was 1 error:
+|
+| 1) Lockrot\Tests\Unit\Solver\ComposerSolverTest::testAnUpdateInstallsTheNewestReleaseThatTheConstraintAdmitsAndItsNewDependencyByName
+| Error: Call to undefined method Composer\DependencyResolver\Pool::getAllSecurityRemovedPackageVersions()
+|
+| /work/src/Solver/SolverInputs.php:33
+| /work/src/Solver/ComposerSolver.php:243
+| /work/src/Solver/ComposerSolver.php:162
+| /work/src/Solver/ComposerSolver.php:141
+| /work/tests/Unit/Solver/ComposerSolverTest.php:34
+|
+| ERRORS!
+| Tests: 1, Assertions: 1, Errors: 1.
+| Library composer/composer label=2.10.3 reference=f4f80ae295bfd15a52f9191802f2f376a516536c
+| /work/vendor/composer/composer/src/Composer/DependencyResolver/Pool.php sha256=31f5c096e2fcfa428bcc695cf1db1e8a601b752a66f3f26d38982ad6b17ec918
+| /work/src/Solver/SolverInputs.php sha256=7100452aafecffa8b123a6615b97dc378afcb1f262ba546d2f467f08cba28c54
+| /work/tests/Unit/Solver/ComposerSolverTest.php sha256=95749a0f30542795cc9a3de78755267a43f474931532d050196a9ae38347b0e8
+| Library runtime version 2.11.999-dev+source
+COMMITKIN_RESULTS {"passed":0,"failures":["Lockrot\\Tests\\Unit\\Solver\\ComposerSolverTest::testAnUpdateInstallsTheNewestReleaseThatTheConstraintAdmitsAndItsNewDependencyByName Lockrot\\Tests\\Unit\\Solver\\ComposerSolverTest::testAnUpdateInstallsTheNewestReleaseThatTheConstraintAdmitsAndItsNewDependencyByName\nError: Call to undefined method Composer\\DependencyResolver\\Pool::getAllSecurityRemovedPackageVersions()\n\n\/work\/src\/Solver\/SolverInputs.php:33\n\/work\/src\/Solver\/ComposerSolver.php:243\n\/work\/src\/Solver\/ComposerSolver.php:162\n\/work\/src\/Solver\/ComposerSolver.php:141\n\/work\/tests\/Unit\/Solver\/ComposerSolverTest.php:34"]}
